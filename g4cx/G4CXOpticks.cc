@@ -305,9 +305,46 @@ Where the "$GEOM" variable is a user selected geometry identifer such as::
 
 void G4CXOpticks::setGeometry(const G4VPhysicalVolume* world )
 {
+
     LOG(LEVEL) << "[ G4VPhysicalVolume world " << world ;
     assert(world);
     wd = world ;
+
+#ifdef PRODUCTION
+    // Generate cache only once or when G4CXOpticks__ForceGeometryTranslation=1
+    // Read it from cache most of the time
+    LOG(debug) << "PRODUCTION is defined";
+    const bool force_translate = ssys::getenvbool("G4CXOpticks__ForceGeometryTranslation"); // adding this to initiate translation as needed
+
+    const char* geom = ssys::getenvvar("GEOM"); // get geometry name
+
+    const char* cfbase = ssys::getenvvar("G4CXOpticks__SaveGeometry_DIR");
+
+    if (cfbase == nullptr)
+    {
+        cfbase = "$HOME/.opticks/GEOM/$GEOM";
+    }
+    const char* cfbasepath = spath::Resolve(cfbase);
+
+    const bool has_cache =geom && geom[0] != '\0' && cfbasepath && spath::Exists(cfbasepath, "CSGFoundry", "prim.npy");
+    LOG(debug) << "force_translate: " << force_translate;
+    LOG(debug) << "has_cache: " << has_cache;
+
+    if (!force_translate && has_cache)
+    {
+        std::string key = std::string(geom) + "_CFBaseFromGEOM"; // set this enviroment
+        setenv(key.c_str(), cfbasepath, 1);
+
+        LOG(debug) << "Loading cached geometry: " << geom << " from " << cfbasepath;
+
+        CSGFoundry* cf = CSGFoundry::Load(); // Load the geometry
+        assert(cf);
+
+        sim = SSim::Get();
+        setGeometry(cf);
+        return;
+    }
+#endif
 
     assert(sim && "sim instance should have been grabbed/created in ctor" );
     stree* st = sim->get_tree();
@@ -325,12 +362,20 @@ void G4CXOpticks::setGeometry(const G4VPhysicalVolume* world )
     LOG(LEVEL) << "[CSGFoundry::CreateFromSim" ;
     CSGFoundry* fd_ = CSGFoundry::CreateFromSim() ; // adopts SSim::INSTANCE
     LOG(LEVEL) << "]CSGFoundry::CreateFromSim" ;
-
+#ifdef PRODUCTION
+    if (cfbasepath && cfbasepath[0] != '\0') fd_->setCFBase(cfbasepath);
+#endif
 
     LOG(LEVEL) << "[setGeometry(fd_)" ;
     setGeometry(fd_);
     LOG(LEVEL) << "]setGeometry(fd_)" ;
-
+#ifdef PRODUCTION
+    // Write cache for the first time or if translation needed
+    if ((!has_cache || force_translate) && setGeometry_saveGeometry == nullptr)
+    {
+        fd_->save(cfbasepath);
+    }
+#endif
     LOG(info) << Desc() ;
 
     LOG(LEVEL) << "] G4VPhysicalVolume world " << world ;

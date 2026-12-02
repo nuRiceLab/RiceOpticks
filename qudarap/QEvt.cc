@@ -1129,13 +1129,14 @@ NP* QEvt::gatherComponent_(unsigned cmp) const
     switch(cmp)
     {
         //case SCOMP_GENSTEP:   a = getGenstep()     ; break ;
-        case SCOMP_GENSTEP:     a = gatherGenstepFromDevice() ; break ;
+        //case SCOMP_GENSTEP:     a = gatherGenstepFromDevice() ; break ;
         case SCOMP_INPHOTON:    a = getInputPhoton() ; break ;
         case SCOMP_PHOTON:      a = gatherPhoton()      ; break ;
         case SCOMP_PHOTONLITE:  a = gatherPhotonLite()  ; break ;
         case SCOMP_HIT:         a = gatherHit()         ; break ;
         case SCOMP_HITLITE:     a = gatherHitLite()     ; break ;
 #ifndef PRODUCTION
+        case SCOMP_GENSTEP:     a = gatherGenstepFromDevice() ; break ;
         case SCOMP_DOMAIN:    a = gatherDomain()      ; break ;
         case SCOMP_RECORD:    a = gatherRecord()   ; break ;
         case SCOMP_REC:       a = gatherRec()      ; break ;
