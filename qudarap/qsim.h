@@ -777,17 +777,24 @@ inline QSIM_METHOD int qsim::propagate_to_boundary(unsigned& flag, RNG& rng, sct
     }
 #endif
 
-
-    if (wls_absorption_length < 1e12f &&
+    const float wlsyield=wls->mean_number_photons;
+    if ( wls != nullptr &&
+        wls_absorption_length < 1e12f &&
         wlsabsorption_distance <= scattering_distance &&
         wlsabsorption_distance <= absorption_distance &&
         wlsabsorption_distance <= distance_to_boundary)
     {
             //printf("wls_length %e wls_dist %e abs_dist %e sca_dist %e bnd_dist %e\n",wls_absorption_length,wlsabsorption_distance,absorption_distance,scattering_distance,distance_to_boundary);
 
+            if (wlsyield<1.f && curand_uniform(&rng)> wlsyield)
+            {
+                flag=WLS_ABSORB;
+                return BREAK;
+            }
+
             p.time += wlsabsorption_distance/group_velocity ;
             p.pos  += wlsabsorption_distance*(p.mom) ;
-            flag = WLS ;
+            flag = WLS_REEMIT ;
             // Need to get new wavelength, direction and polarization from WLS process
             wls->wlsemit(p,rng);
             return CONTINUE;

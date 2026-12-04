@@ -219,6 +219,7 @@ inline NPFold* sstandard::serialize() const
     // Adding WLS related arrays to the fold for serialization
     fold->add(snam::WLS_ICDF, wls_icdf) ;
     fold->add(snam::WLS_Time, wls_time) ;
+    fold->add(snam::WLS_MeanPhotons,wls_MeanPhotons);
 
     return fold ;
 }

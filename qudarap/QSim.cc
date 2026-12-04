@@ -338,7 +338,7 @@ void QSim::init()
     sim->cerenkov = cerenkov ? cerenkov->d_cerenkov : nullptr ;
     sim->scint = scint ? scint->d_scint : nullptr ;
     sim->pmt = pmt ? pmt->d_pmt : nullptr ;
-
+    sim->wls =fqwls ? fqwls->d_wls :nullptr;
 
     bool has_PMT = pmt != nullptr && sim->pmt != nullptr ;
     bool REQUIRE_PMT = ssys::getenvbool(_QSim__REQUIRE_PMT);

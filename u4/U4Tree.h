@@ -437,7 +437,7 @@ inline void U4Tree::initRayleigh()
 
 inline void U4Tree::initWLS()
 {
-    wls = U4WLS::Create(st->material) ;
+    wls = U4WLS::Create(st->material,materials) ;
     if(wls)
     {
          st->standard->wls_icdf = wls->wls_icdf ;

@@ -46,7 +46,10 @@ enum
     PRIMARYSOURCE      = 0x1 << 19,
     GENSTEPSOURCE      = 0x1 << 20,
     DEFER_FSTRACKINFO  = 0x1 << 21,
-    WLS                = 0x1 << 22
+    WLS                = 0x1 << 22,
+    WLS_ABSORB                = 0x1 << 23,
+    WLS_REEMIT                = 0x1 << 24,
+
 };
 
 //

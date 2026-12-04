@@ -16,7 +16,8 @@ Ilker Parmaksiz, 08/31/2026
 #include "G4MaterialPropertyVector.hh"
 #include "G4SystemOfUnits.hh"
 #include "G4PhysicalConstants.hh"
-
+#include "G4Material.hh"
+#include "G4MaterialPropertiesTable.hh"
 #include "ssys.h"
 #include "NPFold.h"
 #include "U4MaterialPropertyVector.h"
@@ -31,8 +32,8 @@ struct U4WLS
     static constexpr const char* WLSMEANNUMBERPHOTONS = WLS_MEAN_NUMBER_PHOTONS;
     static constexpr const char* WLSCOMPONENT = WLS_COMPONENT;
     static constexpr const char* WLSTIMECONSTANT = WLS_TIME_CONSTANT;
-    static constexpr const char* PROPS = WLS_MEAN_NUMBER_PHOTONS "," WLS_COMPONENT "," WLS_TIME_CONSTANT;
-    static U4WLS* Create(const NPFold* materials );
+    static constexpr const char* PROPS = WLS_COMPONENT ;
+    static U4WLS* Create(const NPFold* material_fold, const std::vector<const G4Material *> &materials );
 
     const NPFold* wls ;
     const char* name ;
@@ -50,9 +51,9 @@ struct U4WLS
 
     const int num_wlsamp ;
     const NP* wlsamp ;
+    const G4MaterialPropertiesTable *mpt;
 
-
-    U4WLS(const NPFold* fold, const char* name);
+    U4WLS(const NPFold* fold, const char* name, const G4MaterialPropertiesTable *mpt);
     void init();
 
     std::string desc() const ;
@@ -81,30 +82,31 @@ struct U4WLS
 
 };
 
-inline U4WLS* U4WLS::Create(const NPFold* materials ) // static
+inline U4WLS* U4WLS::Create(const NPFold* material_fold, const std::vector<const G4Material*>& materials  ) // static
 {
     std::vector<const NPFold*> subs ;
     std::vector<std::string> names ;
-    materials->find_subfold_with_all_keys( subs, names, PROPS );
+    material_fold->find_subfold_with_all_keys( subs, names, PROPS );
+    if (subs.empty()) return nullptr;
 
-    int num_subs = subs.size();
-    int num_names = names.size() ;
-    assert( num_subs == num_names );
+    const std::string& name = names.front();
+    for (const G4Material* material : materials)
+    {
+        if (material->GetName() != name) continue;
 
-    const char* name = num_names > 0 ? names[0].c_str() : nullptr ;
-    const NPFold* sub = num_subs > 0 ? subs[0] : nullptr ;
-    bool with_qwls = name && sub ;
-
-    return with_qwls ? new U4WLS(sub, name) : nullptr ;
+        const auto* mpt = material->GetMaterialPropertiesTable();
+        return mpt ? new U4WLS(subs.front(), name.c_str(), mpt) : nullptr;
+    }
+    return nullptr;
 }
 
-inline U4WLS::U4WLS(const NPFold* wls_, const char* name_)
+inline U4WLS::U4WLS(const NPFold* wls_, const char* name_, const G4MaterialPropertiesTable *mpt_)
     :
     wls(wls_),
     name(strdup(name_)),
-    wlscomponent(wls->get(WLSMEANNUMBERPHOTONS)),
-    wlstimeconstant(wls->get(WLSCOMPONENT)),
-    wlsmeannumberphotons(wls->get((WLSTIMECONSTANT))),
+    wlscomponent(wls->get(WLSCOMPONENT)),
+    wlstimeconstant(wls->get((WLSTIMECONSTANT))),
+    wlsmeannumberphotons(wls->get(WLSMEANNUMBERPHOTONS)),
     epsilon(0.),
     WLSComponentVector(U4MaterialPropertyVector::FromArray(wlscomponent)),
     WLSIntegral(Integral(WLSComponentVector)),
@@ -112,13 +114,25 @@ inline U4WLS::U4WLS(const NPFold* wls_, const char* name_)
     TimeConstant(0),
     wls_icdf(nullptr),
     num_wlsamp(ssys::getenvint("U4WLS__num_wlsamp", 0)),
-    wlsamp(nullptr)
+    wlsamp(nullptr),
+    mpt(mpt_)
 {
     init();
 }
 
 inline void U4WLS::init()
 {
+    if (mpt->ConstPropertyExists(WLS_TIME_CONSTANT))
+    {
+        const float time = static_cast<float>(mpt->GetConstProperty(WLS_TIME_CONSTANT));
+        wlstimeconstant = NP::MakeFromValues<float>(&time, 1);
+    }
+
+    if (mpt->ConstPropertyExists(WLS_MEAN_NUMBER_PHOTONS))
+    {
+        const float mean = static_cast<float>(mpt->GetConstProperty(WLS_MEAN_NUMBER_PHOTONS));
+        wlsmeannumberphotons = NP::MakeFromValues<float>(&mean, 1);
+    }
     int num_bins = 4096 ;
     int hd_factor = 20 ;
     wls_icdf = createGeant4InterpolatedInverseCDF(num_bins, hd_factor, name) ;
