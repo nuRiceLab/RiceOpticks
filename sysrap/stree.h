@@ -4051,6 +4051,15 @@ inline void stree::import_(const NPFold* fold)
     ImportArray<int, int>( nidx_prim, fold->get(NIDX_PRIM), NIDX_PRIM );
     ImportNames( prname, fold->get(PRNAME), PRNAME );
 #endif
+    boundary_sensor.clear();
+    for (const snode&nd:nds)
+    {
+        if (nd.repeat_index==0 && nd.sensor_id>=0)
+        {
+            boundary_sensor[nd.boundary]=nd.sensor_id+1;
+        }
+    }
+
 }
 
 
